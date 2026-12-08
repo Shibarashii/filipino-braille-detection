@@ -1,9 +1,11 @@
 # 🔤 Filipino Braille Detection & Text Conversion System
 
-A robust, AI-powered system for detecting and converting Filipino Grade 1 Braille to readable text using YOLOv8 object detection and intelligent error correction.
+A robust, AI-powered system for detecting and converting Filipino Grade 1 Braille to readable text using YOLOv11 object detection and intelligent error correction.
 
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
-[![YOLOv8](https://img.shields.io/badge/YOLOv8-Ultralytics-00C9FF)](https://github.com/ultralytics/ultralytics)
+[![YOLOv11](https://img.shields.io/badge/YOLOv11-Ultralytics-00C9FF)](https://github.com/ultralytics/ultralytics)
+[![mAP@50](https://img.shields.io/badge/mAP%4050-99.29%25-brightgreen)](#-results)
+[![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97-Model-yellow)](https://huggingface.co/shibarashii/filipino-braille-detection)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 ---
@@ -12,7 +14,7 @@ A robust, AI-powered system for detecting and converting Filipino Grade 1 Braill
 
 ### 🎯 Core Capabilities
 
-- **Real-time Braille Detection** - Detects individual Braille characters using YOLOv8
+- **Real-time Braille Detection** - Detects individual Braille characters using YOLOv11
 - **Bilingual Support** - Filipino/Tagalog and English text conversion
 - **Smart Text Conversion** - Organizes detections into lines, words, and sentences
 - **Special Characters** - Full support for enye (Ñ), numbers, and punctuation
@@ -38,6 +40,7 @@ A robust, AI-powered system for detecting and converting Filipino Grade 1 Braill
 
 ## 📋 Table of Contents
 
+- [Results](#-results)
 - [Installation](#-installation)
 - [Quick Start](#-quick-start)
 - [Usage Examples](#-usage-examples)
@@ -48,6 +51,60 @@ A robust, AI-powered system for detecting and converting Filipino Grade 1 Braill
 - [License](#-license)
 - [Acknowledgemenets](#-acknowledgments)
 - [Roadmap](#️-roadmap)
+
+---
+
+## 📊 Results
+
+The detector is **YOLOv11s**, fine-tuned from pretrained weights. The weights, training log and evaluation plots are on Hugging Face: [shibarashii/filipino-braille-detection](https://huggingface.co/shibarashii/filipino-braille-detection).
+
+### Detection metrics
+
+Scored on the **validation split (1,200 images)**. The test split has not been scored yet.
+
+| Metric | Score |
+|---|---:|
+| Precision | **98.45%** |
+| Recall | **98.01%** |
+| mAP@50 | **99.29%** |
+| mAP@75 | 98.79% |
+| mAP@50-95 | **87.17%** |
+
+- **All 67 classes** score at least 81% mAP@50-95, and 53 of them score 85% or higher.
+- **Hardest:** the digits `0` (81.05%), `9`, `8` and `2`. In Grade 1 Braille, the digits reuse the cells of the letters a to j after a number sign.
+- **Easiest:** `ENYE` (Ñ, 92.82%).
+
+<table>
+  <tr>
+    <td><img src="https://huggingface.co/shibarashii/filipino-braille-detection/resolve/main/braille_detection_yolov11s/val/BoxPR_curve.png" alt="Precision-recall curve across all 67 classes"></td>
+    <td><img src="https://huggingface.co/shibarashii/filipino-braille-detection/resolve/main/braille_detection_yolov11s/val/BoxF1_curve.png" alt="F1 score against confidence threshold"></td>
+  </tr>
+</table>
+
+![Normalized confusion matrix across the 67 Braille classes](https://huggingface.co/shibarashii/filipino-braille-detection/resolve/main/braille_detection_yolov11s/val/confusion_matrix_normalized.png)
+
+### Dataset
+
+[Grade 1 Braille on Roboflow](https://universe.roboflow.com/thesis-vglk4/grade1-0t4ax/dataset/3) (version 3, CC BY 4.0): **10,807 images**, split into 8,544 train, 1,200 validation and 1,063 test.
+
+The 67 classes are:
+- the digits 0 to 9;
+- the letters A to Z and a to z;
+- Ñ and ñ;
+- the capital and number indicators;
+- dot 4.
+
+### Training setup
+
+| Setting | Value |
+|---|---|
+| Model | YOLOv11s, pretrained |
+| Image size | 640 |
+| Batch size | 16 |
+| Initial learning rate | 0.005 |
+| Epochs | Up to 150, with early stopping (patience 20); stopped after 132 |
+| Augmentation | Mosaic 0.5, rotation ±3°, light HSV shifts |
+| Horizontal flip | **Off**, since a mirrored Braille cell is a different character |
 
 ---
 
@@ -89,11 +146,14 @@ pyspellchecker>=0.7.0
 requests>=2.31.0
 ```
 
-### Step 3: Download Pre-trained Model (Optional)
+### Step 3: Download the Trained Model
 
 ```bash
-# Download YOLOv8 base model
-python -c "from ultralytics import YOLO; YOLO('yolov8n.pt')"
+# Download the trained YOLOv11s weights from Hugging Face
+python scripts/download_models.py \
+  --repo-id shibarashii/filipino-braille-detection \
+  --subdir braille_detection_yolov11s/weights \
+  --local-dir ./models
 ```
 
 ### Step 4: Set Up LLM API (Optional)
@@ -305,7 +365,7 @@ python scripts/predict.py \
 
 4. **`train.py`** - Model training
 
-   - YOLOv8 fine-tuning
+   - YOLO fine-tuning
    - Augmentation pipeline
    - Hyperparameter optimization
 
@@ -531,7 +591,7 @@ See `LICENSE.txt`
 
 ### Current Version (v1.0)
 
-- ✅ YOLOv8-based Braille detection
+- ✅ YOLOv11-based Braille detection
 - ✅ Bilingual text conversion (Filipino + English)
 - ✅ Spell checking
 - ✅ LLM-based correction
